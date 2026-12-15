@@ -40,15 +40,11 @@ def test_payday_today_is_expected_until_recorded_received():
 
 def test_monthly_year_rollover():
     # Dec -> Jan preserves day-of-month.
-    nxt = next_payday("2020-12-15", "monthly")
-    assert date.fromisoformat(nxt) > date.today()
-    assert date.fromisoformat(nxt).day == 15
+    assert next_payday("2020-12-15", "monthly", date(2020, 12, 16)) == "2021-01-15"
 
 
 def test_annual_advances_by_year():
-    nxt = date.fromisoformat(next_payday("2020-03-20", "annual"))
-    assert nxt > date.today()
-    assert (nxt.month, nxt.day) == (3, 20)
+    assert next_payday("2020-03-20", "annual", date(2021, 3, 21)) == "2022-03-20"
 
 
 def test_handles_iso_datetime_input():
@@ -59,12 +55,8 @@ def test_handles_iso_datetime_input():
 def test_monthly_day_31_clamps_into_short_months():
     # Phase 1 fix for PHASE0-FINDINGS #8: a day-31 last_pay_date advancing into
     # a shorter month clamps to the last day instead of raising ValueError.
-    nxt = date.fromisoformat(next_payday("2020-01-31", "monthly"))
-    assert nxt > date.today()
-    assert nxt.day >= 28  # clamped to month end, never crashes
+    assert next_payday("2020-01-31", "monthly", date(2020, 2, 1)) == "2020-02-29"
 
 
 def test_annual_feb29_clamps():
-    nxt = date.fromisoformat(next_payday("2020-02-29", "annual"))
-    assert nxt > date.today()
-    assert (nxt.month, nxt.day) in {(2, 28), (2, 29)}
+    assert next_payday("2020-02-29", "annual", date(2021, 2, 1)) == "2021-02-28"

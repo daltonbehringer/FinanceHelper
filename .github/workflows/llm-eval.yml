@@ -1,13 +1,10 @@
 name: llm-eval
 
-# Weekly run of the LLM routing/safety eval suite (tests/evals/) against the
-# real Anthropic API. Phase 4, WS4. Weekly (not nightly) for spend control —
-# tighten the cron later if desired. Requires the ANTHROPIC_API_KEY repo secret
-# (owner-provisioned). Manual runs allowed via workflow_dispatch.
+# Manual run of the LLM routing/safety eval suite (tests/evals/) against the
+# paid Anthropic API. Requires the owner-provisioned ANTHROPIC_API_KEY repo
+# secret. Dispatch deliberately when live evaluation is needed.
 
 on:
-  schedule:
-    - cron: "0 8 * * 1" # 08:00 UTC every Monday
   workflow_dispatch:
 
 jobs:
