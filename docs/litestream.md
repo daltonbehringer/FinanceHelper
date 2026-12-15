@@ -92,10 +92,11 @@ sqlite3 /tmp/drill.db "PRAGMA integrity_check;"        # expect: ok
 sqlite3 /tmp/drill.db "SELECT count(*) FROM users; SELECT count(*) FROM accounts;"  # expect: > 0
 ```
 
-Record the date + result in `PHASE4-FINDINGS.md`. This same check runs monthly
+Record the date + result privately. This same check can be dispatched manually
 in CI — see [`.github/workflows/backup-verify.yml`](../.github/workflows/backup-verify.yml),
 which uses a **read-only, bucket-scoped** R2 token plus the age identity (both
-GitHub repo secrets) and fails (notifying via GitHub) on any error.
+GitHub repo secrets) and fails (notifying via GitHub) on any error. There is no
+automatic schedule; a manual run is needed to establish current backup health.
 
 ## Local verification (executed 2026-06-10, Litestream v0.3.13)
 

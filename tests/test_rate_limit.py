@@ -1,8 +1,11 @@
-"""Rate limiting on /api/ai/chat (10/min) — keyed per session.
+"""Default write limits (240/min) and chat limits (10/min), keyed by identity.
 
 The Anthropic client is stubbed so these tests make no paid API calls; we only
-exercise the slowapi limiter wrapped around the endpoint.
+exercise the real limiter through the application.
 """
+
+import sqlite3
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,10 +31,18 @@ class _FakeAnthropic:
 
 
 @pytest.fixture(autouse=True)
-def _enable_rate_limit():
+def _enable_rate_limit(_disable_rate_limit, monkeypatch):
     """Re-enable the limiter (conftest disables it for the rest of the suite)
     and reset its in-memory counters so each test starts with a clean budget."""
-    from backend.rate_limit import limiter
+    import limits.storage.memory as memory
+    import backend.rate_limit as rate_limit
+
+    # Freeze only the limiter's storage clock and identity-cache clock. The real
+    # limiter still counts every request; neither window can expire mid-test.
+    monkeypatch.setattr(memory, "time", SimpleNamespace(time=lambda: 1_800_000_000.0))
+    monkeypatch.setattr(rate_limit, "time", SimpleNamespace(monotonic=lambda: 1_000.0))
+    monkeypatch.setattr(rate_limit, "_token_user_cache", {})
+    limiter = rate_limit.limiter
 
     previous = limiter.enabled
     limiter.enabled = True
@@ -67,9 +78,16 @@ def test_limit_is_per_session_not_global(client):
     assert client.post("/api/ai/chat", json=body, headers=fresh).status_code == 200
 
 
-def test_write_endpoints_are_rate_limited(client):
+def test_write_endpoints_are_rate_limited(client, temp_db, user_a, user_b):
     """Phase 4: the generous per-user default limit (240/min) now covers every
     endpoint, not just /api/ai/*. Exhaust it against a write endpoint."""
+    from backend.rate_limit import cache_user_for_token
+
+    # Authentication is overridden by the client fixture, so warm the identity
+    # cache explicitly as real authentication would. Use one key from hit 1.
+    cache_user_for_token("rl-write-token", user_a)
+    cache_user_for_token("rl-write-second-session", user_a)
+    cache_user_for_token("rl-write-other-user", user_b)
     headers = {"Authorization": "Bearer rl-write-token"}
     body = {"name": "Acct", "type": "checking", "balance": 0}
     statuses = [
@@ -78,6 +96,28 @@ def test_write_endpoints_are_rate_limited(client):
     ]
     assert statuses[:240] == [200] * 240
     assert statuses[240] == 429
+
+    # A second session for the same user cannot reset the exhausted budget.
+    assert client.post(
+        "/api/accounts", json=body,
+        headers={"Authorization": "Bearer rl-write-second-session"},
+    ).status_code == 429
+    with sqlite3.connect(temp_db) as conn:
+        assert conn.execute("SELECT count(*) FROM accounts").fetchone()[0] == 240
+
+    # Another user gets all 240 writes in the very same controlled window.
+    client.auth_as(user_b)
+    other = {"Authorization": "Bearer rl-write-other-user"}
+    statuses = [
+        client.post("/api/accounts", json=body, headers=other).status_code
+        for _ in range(241)
+    ]
+    assert statuses[:240] == [200] * 240
+    assert statuses[240] == 429
+    with sqlite3.connect(temp_db) as conn:
+        assert conn.execute(
+            "SELECT user_id, count(*) FROM accounts GROUP BY user_id ORDER BY user_id"
+        ).fetchall() == sorted([(user_a, 240), (user_b, 240)])
 
 
 def test_key_is_user_id_when_token_is_resolved():

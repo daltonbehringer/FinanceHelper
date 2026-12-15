@@ -23,8 +23,56 @@ import os
 import time
 
 from slowapi import Limiter
+from slowapi.middleware import SlowAPIMiddleware, _should_exempt, sync_check_limits
 from slowapi.util import get_remote_address
 from starlette.requests import Request
+from starlette.routing import Match
+
+
+def _route_candidates(routes):
+    """Expose endpoints inside FastAPI's lazily included routers, in order."""
+    for route in routes:
+        contexts = getattr(route, "effective_route_contexts", None)
+        if contexts is not None:
+            yield from contexts()
+        else:
+            yield route
+
+
+class RouterAwareRateLimitMiddleware(SlowAPIMiddleware):
+    """Keep SlowAPI's checks while resolving FastAPI's included endpoints.
+
+    SlowAPI 0.1.10 only looks for endpoint attributes on app.routes. FastAPI
+    0.137+ includes routers lazily, so that lookup silently exempts their routes.
+    See https://github.com/laurents/slowapi/issues/281. Keep this adapter covered
+    by the real write/chat tests until upstream supports the router layout.
+    """
+
+    async def dispatch(self, request, call_next):
+        app = request.app
+        limiter = app.state.limiter
+        if not limiter.enabled:
+            return await call_next(request)
+
+        handler = None
+        for route in _route_candidates(app.routes):
+            match, _ = route.matches(request.scope)
+            if match == Match.FULL:
+                handler = getattr(route, "endpoint", None)
+                break
+
+        # Explicit decorators (e.g. chat's 10/minute limit) check themselves.
+        if _should_exempt(limiter, handler):
+            return await call_next(request)
+
+        error_response, inject_headers = sync_check_limits(limiter, request, handler, app)
+        if error_response is not None:
+            return error_response
+        response = await call_next(request)
+        if inject_headers:
+            response = limiter._inject_headers(response, request.state.view_rate_limit)
+        return response
+
 
 # token -> (user_id, expires_at_monotonic)
 _TOKEN_USER_TTL_SECONDS = 300

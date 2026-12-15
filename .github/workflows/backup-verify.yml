@@ -1,13 +1,10 @@
 name: backup-verify
 
-# Monthly proof that the (age-encrypted) R2 replica restores cleanly. Phase 4,
-# WS1. Uses a READ-ONLY, bucket-scoped R2 token plus the age identity — both
-# repo secrets the owner provisions. A failure surfaces as a failed GitHub
-# Action (notification). Manual runs allowed via workflow_dispatch.
+# Manual proof that the (age-encrypted) R2 replica restores cleanly. Uses a
+# READ-ONLY, bucket-scoped R2 token plus the age identity — repo secrets the
+# owner provisions. A failure surfaces as a failed GitHub Action (notification).
 
 on:
-  schedule:
-    - cron: "0 7 1 * *" # 07:00 UTC on the 1st of each month
   workflow_dispatch:
 
 jobs:
