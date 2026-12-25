@@ -1,5 +1,4 @@
-# Phase 4, WS3 — automated dependency update PRs, grouped weekly to keep noise
-# low. Covers both ecosystems plus the GitHub Actions we added this phase.
+# Group routine weekly updates and leave major upgrades in individual PRs.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -9,6 +8,7 @@ updates:
     groups:
       python-deps:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
     directory: "/frontend"
@@ -17,6 +17,7 @@ updates:
     groups:
       npm-deps:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -25,3 +26,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
