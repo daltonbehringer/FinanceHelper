@@ -110,3 +110,21 @@ for (const width of [320, 768, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }
+
+test('History loads only on navigation and a failed chunk leaves the shell usable', async ({ page }) => {
+  await mockShell(page)
+  let requests = 0
+  await page.route('**/src/pages/History.jsx*', route => {
+    requests++
+    return route.abort()
+  })
+  await page.goto('/chat')
+  const composer = page.getByRole('textbox', { name: 'Message your advisor' })
+  await expect(composer).toBeVisible()
+  expect(requests).toBe(0)
+  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible()
+  expect(requests).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Chat', exact: true }).click()
+  await expect(composer).toBeVisible()
+})
