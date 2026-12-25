@@ -14,12 +14,13 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // echarts changes rarely and is the heaviest dep — split it into its own
-        // long-cacheable chunk (and keep the app chunk under the size warning).
-        manualChunks: {
-          echarts: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers'],
+        // Cache ECharts and its renderer separately from application code.
+        codeSplitting: {
+          groups: [
+            { name: 'echarts', test: /[\\/]node_modules[\\/](echarts|zrender)[\\/]/ },
+          ],
         },
       },
     },
