@@ -1,6 +1,6 @@
 name: security
 
-# Phase 4, WS3: secrets + dependency gates. Runs on every push/PR and weekly.
+# Phase 4, WS3: secrets + dependency gates. Runs on PRs, pushes to main and weekly.
 #   * gitleaks    — secret scan across FULL git history
 #   * pip-audit   — Python deps, fail on any vuln (allowlist file for accepted IDs)
 #   * npm-audit   — frontend deps, fail on high/critical (allowlist via .nsprc)
@@ -8,6 +8,7 @@ name: security
 
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC

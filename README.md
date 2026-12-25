@@ -8,7 +8,7 @@ wrong. Changes affect local financial records; this app does not transfer money.
 
 ## Verify without service credentials
 
-Use a fresh checkout, Python **3.14**, Node **22** and npm **10**. The commands
+Use a fresh checkout, Python **3.14**, Node **24** and npm **11**. The commands
 below use a macOS/Linux shell. Chromium installation needs internet access and,
 on Linux, may request permission to install system dependencies. No `.env`,
 service account, personal database or API key is needed.
@@ -32,24 +32,24 @@ the real schema and fabricated users for each database test. Authentication is
 overridden in tests, and model calls are mocked. These overrides are not an
 application login mode.
 
-From the same repository root, with Node 22 selected:
+From the same repository root, run the frontend checks.
 
 ```bash
 cd frontend
 npm ci
+npm run lint
 npm run build
 npx playwright install --with-deps chromium
 npm run test:e2e
 cd ..
 ```
 
-The build writes `frontend/dist/`; expect **62 Chromium tests** to pass.
+The build writes `frontend/dist/`.
 Playwright starts and stops its own Vite server on **127.0.0.1:3101**. Keep that
 port free; no separately running backend is needed. Browser tests mock API
 responses, including [CRUD save tests](frontend/tests/crud-save.spec.js) for
-accounts, expenses and income. They check form submissions and refreshed lists,
-not live authentication or persistence. `npm ci` currently reports four
-lower-severity advisories; see the check status below.
+accounts, expenses and income. These tests cover form submissions and refreshed
+lists. Live authentication and persistence require separate verification.
 
 ## A proposed balance change
 
@@ -126,39 +126,26 @@ Optional integrations are separate from the quickstart:
   `LITESTREAM_VERIFY_SECRET_ACCESS_KEY` secrets. No live replica was accessed;
   current backup health remains unknown.
 
-## Check status
+## Verification and deployment
 
-Local verification on **2026-12-15** used Python 3.14.0, Node 22.24.0/npm 10.9.9
-for frontend tests and Node 20.20.2/npm 10.8.2 for security checks, on macOS arm64.
-[Push/PR tests](.github/workflows/test.yml) still declare Python 3.14 and Node 22;
-[security checks](.github/workflows/security.yml) still run on pushes, PRs and a
-weekly schedule, using Node 20 for frontend audits/builds.
+[Tests](.github/workflows/test.yml) and [security checks](.github/workflows/security.yml)
+run on pull requests and pushes to `main`. A feature branch push with an open
+PR triggers one set of checks. Security checks also run weekly. See
+[GitHub Actions](https://github.com/daltonbehringer/FinanceHelper/actions) for
+the current results and check the Vercel status on the same commit.
 
-- Backend: 293 passed, 28 paid evaluations excluded; the 240-per-minute write
-  boundary passed three clean runs with separate user budgets and no rejected
-  writes persisted. Chat retains its 10-per-minute limit.
-- Frontend: clean installation, production builds on Node 20/22 and all 62
-  Chromium tests passed. Vite reports a bundle-size warning.
-- Security: the high/critical npm gate, strict Python audit, full-history
-  Gitleaks scan, built-bundle secret scan and workflow syntax/guard checks passed.
-  The npm audit still
-  reports two low and two moderate findings: `@babel/core`, `esbuild`,
-  `@humanfs/node` and `echarts`. Consequently, unrestricted `npm audit --json`
-  exits 1. ECharts' advertised fix requires a major upgrade; these remaining
-  findings need separate review. The high/critical threshold and exception
-  files were not relaxed.
+The security workflow checks Git history, Python dependencies, high and
+critical npm advisories, and the production bundle for secret patterns.
+Run `npm audit` in `frontend/` to check all severity levels.
 
-These local results do not establish a green hosted run. The recorded hosted
-results below predate these changes; no new workflows or live integrations were
-run for this update.
+### Individual PR results on December 25, 2026
 
-| Hosted evidence | Recorded outcome |
+| Change | Hosted evidence |
 | --- | --- |
-| [Push tests](https://github.com/daltonbehringer/FinanceHelper/actions/runs/35947046558) | Frontend passed; backend failed because account write 241 returned 200 instead of 429. |
-| [Scheduled security](https://github.com/daltonbehringer/FinanceHelper/actions/runs/49432467740) | npm audit failed; Python audit, Gitleaks and bundle scan passed. |
-| [AI evaluation](https://github.com/daltonbehringer/FinanceHelper/actions/runs/49463814355) | Missing API-key guard failed; no model evaluation result. |
-| [Backup verification](https://github.com/daltonbehringer/FinanceHelper/actions/runs/46806348999) | Missing-configuration guard failed; no restore result. |
+| [Node 24 and Actions v7](https://github.com/daltonbehringer/FinanceHelper/pull/12) | [Tests](https://github.com/daltonbehringer/FinanceHelper/actions/runs/51800865593) and [security checks](https://github.com/daltonbehringer/FinanceHelper/actions/runs/51800865580) passed. |
+| [Request cancellation and lint](https://github.com/daltonbehringer/FinanceHelper/pull/13) | [Strict ESLint, 64 browser tests and 293 Python tests passed](https://github.com/daltonbehringer/FinanceHelper/actions/runs/51801883342). |
+| [Dependency patches](https://github.com/daltonbehringer/FinanceHelper/pull/14) | [The npm install reported zero vulnerabilities](https://github.com/daltonbehringer/FinanceHelper/actions/runs/51802368799/job/160148311188). |
 
-AI evaluation and backup verification are now manual-only by owner decision.
-Their prerequisite guards and jobs remain intact. Live login, model quality,
-paid API behavior and remote restore health remain unverified.
+These results cover separate commits. Confirm the combined result on `main`
+after merging. Paid model evaluations and backup restore drills run manually.
+A passing PR does not verify live login, model quality or remote restore health.
