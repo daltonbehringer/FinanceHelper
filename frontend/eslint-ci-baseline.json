@@ -1,0 +1,15 @@
+{
+  "src/context/AdvisorChatContext.jsx": {"react-refresh/only-export-components":{"count":1}},
+  "src/context/AuthContext.jsx": {"react-refresh/only-export-components":{"count":1}},
+  "src/context/ToastContext.jsx": {"react-refresh/only-export-components":{"count":1}},
+  "src/hooks/useAccounts.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useBudgetLines.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useEvents.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useExpenses.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useIncome.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useNetWorth.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useSafeToSpend.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useSettings.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useSnapshots.js": {"react-hooks/set-state-in-effect":{"count":1}},
+  "src/hooks/useSpendingMoney.js": {"react-hooks/set-state-in-effect":{"count":1}}
+}
