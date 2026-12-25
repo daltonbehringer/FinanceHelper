@@ -1,29 +1,30 @@
-# React + Vite
+# FinanceHelper frontend
 
-## Browser regression tests
-
-Run from `frontend/`:
+Run these commands from `frontend/` with Node 24 and npm 11.
 
 ```sh
 npm ci
-npx playwright install chromium
+npm run lint
+npm run build
+npx playwright install --with-deps chromium
 npm run test:e2e
+npm audit
 ```
 
-The tests start Vite on port 3101 and cover account, expense, and income saves.
-API responses are mocked; no backend, credentials, or Claude API calls are needed.
+Playwright starts Vite on `127.0.0.1:3101`. Keep the port free. The browser
+tests use mock responses and need no production credentials or paid API calls.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Route loading
 
-Currently, two official plugins are available:
+The shell and session providers stay mounted as pages load. Each page has
+a dynamic import in [App.jsx](src/App.jsx). Chart code loads with History.
+If a page cannot load, the user can retry by reloading or navigate away.
+[Shell tests](tests/app-shell.spec.js) simulate a failed History import.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+After a build, check `dist/assets/` for separate route files. In a fresh
+browser session, opening Chat should leave History and ECharts unloaded.
+Navigating to History should fetch both. Compare transferred sizes using
+the network panel with caching disabled. The bundle warning threshold is
+unchanged.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+For live development, see the [project setup](../README.md#local-development-and-optional-services).
